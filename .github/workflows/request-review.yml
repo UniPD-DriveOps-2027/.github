@@ -1,0 +1,24 @@
+name: Request review
+
+# Runs from the default branch and never checks out pull request code.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-review:
+    # GitHub does not allow requesting a review from the author.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'jayamalsigera' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request a review from jayamalsigera
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --method POST "repos/$REPO/pulls/$NUMBER/requested_reviewers" \
+            -f 'reviewers[]=jayamalsigera' --jq '[.requested_reviewers[].login]'
