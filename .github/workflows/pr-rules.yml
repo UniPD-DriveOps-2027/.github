@@ -22,8 +22,8 @@ jobs:
           BRANCH: ${{ github.head_ref }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          if ! grep -qE '^[a-z0-9]+(_[a-z0-9]+)+[/-][A-Za-z0-9._-]+$' <<< "$BRANCH"; then
-            echo "::warning::Name branches like first_lastname/issue_5 or first_lastname-short-description."
+          if ! grep -qE '^[a-z0-9]+(_[a-z0-9]+)+(/issue#[0-9]+|-[A-Za-z0-9._#-]+)?$' <<< "$BRANCH"; then
+            echo "::warning::Name branches first_lastname, first_lastname/issue#5 or first_lastname-description."
           fi
           # Accept #5, owner/repo#5 or an issue URL in the description.
           if grep -qE '(^|[^[:alnum:]_&/])([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+|github\.com/[^/ ]+/[^/ ]+/issues/[0-9]+' <<< "$BODY"; then
