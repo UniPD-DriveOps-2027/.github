@@ -1,0 +1,42 @@
+name: PR rules
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  issues: read
+  pull-requests: read
+
+jobs:
+  linked-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a linked issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! grep -qE '^[a-z0-9]+(_[a-z0-9]+)+(/issue#[0-9]+|-[A-Za-z0-9._#-]+)?$' <<< "$BRANCH"; then
+            echo "::warning::Name branches first_lastname, first_lastname/issue#5 or first_lastname-description."
+          fi
+          # Accept #5, owner/repo#5 or an issue URL in the description.
+          if grep -qE '(^|[^[:alnum:]_&/])([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+|github\.com/[^/ ]+/[^/ ]+/issues/[0-9]+' <<< "$BODY"; then
+            exit 0
+          fi
+          # Accept an issue linked from the pull request sidebar.
+          linked=$(gh api graphql -F owner="$OWNER" -F repo="$REPO" -F number="$NUMBER" -f query='
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) { closingIssuesReferences { totalCount } }
+              }
+            }' --jq '.data.repository.pullRequest.closingIssuesReferences.totalCount')
+          if [ "${linked:-0}" -eq 0 ]; then
+            echo "::error::Link an issue, for example by writing 'Closes #5' in the description."
+            exit 1
+          fi
